@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face ID Check</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl text-center">
+        <h1 class="text-xl font-bold mb-4">Face ID Tasdiqlash</h1>
+        <video id="video" autoplay muted playsinline class="w-full rounded-2xl bg-black mb-4 scale-x-[-1]"></video>
+        <canvas id="canvas" class="hidden"></canvas>
+        
+        <button id="btn" onclick="captureAndSend()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">
+            TASDIQLASH
+        </button>
+        <p id="status" class="mt-4 text-gray-500 text-sm italic">Kamera yuklanmoqda...</p>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('id');
+        const type = urlParams.get('type');
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzBPzwwniRW34dkSTGgTnda7yGrkns3u2rwRs4PuyCdLfoqlecB8P3zbOyYZBjqa9JXwg/exec";
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+            .then(s => { video.srcObject = s; document.getElementById('status').innerText="Tayyor"; })
+            .catch(e => alert("Kamerani yoqing!"));
+
+        async function captureAndSend() {
+            const btn = document.getElementById('btn');
+            btn.disabled = true;
+            btn.innerText = "Yuborilmoqda...";
+
+            // Rasmni kadrga olish
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            const imageData = canvas.toDataURL('image/jpeg', 0.7);
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify({ userId, type, image: imageData })
+                });
+                alert("Muvaffaqiyatli! Telegramga qayting.");
+                window.close();
+            } catch (err) {
+                alert("Xato! Qayta urining.");
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
